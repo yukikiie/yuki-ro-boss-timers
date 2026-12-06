@@ -273,17 +273,17 @@ test("public push operations require the specific endpoint capability and never 
   current.sqlite.close();
 });
 
-test("public mode leaves minute cron and per-device10/5/1/spawn dedup unchanged without an owner code", async () => {
+test("public mode sends only five-minute and one-minute alerts once per device", async () => {
   const current = fixture({ PUBLIC_TIMERS: "true", OWNER_KEY_SHA256: undefined });
   const withoutCode = { Authorization: null };
   await current.request("/api/push/subscribe", "POST", subscription, withoutCode);
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 590 }, withoutCode);
-  for (const offset of [0, 300_000, 530_000, 590_000]) {
+  for (const [offset, expected] of [[0, 0], [300_000, 1], [530_000, 1], [590_000, 0]]) {
     current.now(noon + offset);
-    assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
+    assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, expected);
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   }
-  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["夢羅克 · 10 分鐘提醒", "夢羅克 · 5 分鐘提醒", "夢羅克 · 1 分鐘提醒", "夢羅克 · 重生時間到"]);
+  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["夢羅克 · 5 分鐘提醒", "夢羅克 · 1 分鐘提醒"]);
   current.sqlite.close();
 });
 
@@ -432,27 +432,25 @@ test("minute scheduled dispatch works without a browser, deduplicates, and expir
   await current.request("/api/push/subscribe", "POST", subscription);
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 590 });
   const first = await handleScheduled(current.environment, current.dependencies);
-  assert.equal(first.accepted, 1);
-  assert.equal(current.pushes.length, 1);
-  assert.match(current.pushes[0].payload.title, /10 分鐘提醒/);
+  assert.equal(first.accepted, 0);
+  assert.equal(current.pushes.length, 0);
   const repeated = await handleScheduled(current.environment, current.dependencies);
   assert.equal(repeated.accepted, 0);
-  assert.equal(current.pushes.length, 1);
+  assert.equal(current.pushes.length, 0);
   current.now(noon + 179_999);
   assert.equal((await current.service.state(ownerIdentity)).push.schedulerReady, true);
   current.now(noon + 180_000);
   assert.equal((await current.service.state(ownerIdentity)).push.schedulerReady, false);
   current.now(noon + 300_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
-  assert.match(current.pushes[1].payload.title, /5 分鐘提醒/);
+  assert.match(current.pushes[0].payload.title, /5 分鐘提醒/);
   current.now(noon + 530_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
-  assert.match(current.pushes[2].payload.title, /1 分鐘提醒/);
+  assert.match(current.pushes[1].payload.title, /1 分鐘提醒/);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
-  assert.equal(current.pushes.length, 3);
+  assert.equal(current.pushes.length, 2);
   current.now(noon + 590_000);
-  assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
-  assert.match(current.pushes[3].payload.title, /重生時間到/);
+  assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   current.sqlite.close();
 });
@@ -491,7 +489,7 @@ test("alert-kind flags disable only boolean false or trimmed case-insensitive fa
   }
 });
 
-test("muted MVP timers produce no10/5/1/spawn push attempts or delivery claims", async () => {
+test("muted MVP timers produce no push attempts or delivery claims", async () => {
   const current = fixture({ MVP_ALERTS_ENABLED: "false", MINI_ALERTS_ENABLED: "true" });
   await current.request("/api/push/subscribe", "POST", subscription);
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 590 });
@@ -515,41 +513,41 @@ test("muted MVP timers produce no10/5/1/spawn push attempts or delivery claims",
   current.sqlite.close();
 });
 
-test("Mini alerts retain all four windows and dedup while MVP timers and subscriptions remain stored", async () => {
+test("Mini alerts use both reminder windows and deduplicate while keeping saved timers and subscriptions", async () => {
   const current = fixture({ MVP_ALERTS_ENABLED: "false", MINI_ALERTS_ENABLED: "true" });
   await current.request("/api/push/subscribe", "POST", subscription);
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 590 });
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "boitata", seconds: 590 });
   const before = (await current.service.state(ownerIdentity)).bosses;
   const subscriptionsBefore = current.sqlite.prepare("SELECT * FROM push_subscriptions").all();
-  for (const offset of [0, 300_000, 530_000, 590_000]) {
+  for (const [offset, expected] of [[0, 0], [300_000, 1], [530_000, 1], [590_000, 0]]) {
     current.now(noon + offset);
-    assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
+    assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, expected);
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   }
-  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["波伊塔塔 · 10 分鐘提醒", "波伊塔塔 · 5 分鐘提醒", "波伊塔塔 · 1 分鐘提醒", "波伊塔塔 · 重生時間到"]);
+  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["波伊塔塔 · 5 分鐘提醒", "波伊塔塔 · 1 分鐘提醒"]);
   for (const push of current.pushes) assert.doesNotMatch(push.payload.body, /夢羅克|MVP/);
   const after = (await current.service.state(ownerIdentity)).bosses;
   assert.deepEqual(after.map(({ status, ...saved }) => saved), before.map(({ status, ...saved }) => saved));
   assert.equal(after.find((boss: { id: string }) => boss.id === "morocc").status, "due");
   assert.deepEqual(current.sqlite.prepare("SELECT * FROM push_subscriptions").all(), subscriptionsBefore);
-  assert.equal(current.sqlite.prepare("SELECT COUNT(*) AS count FROM push_deliveries").get()?.count, 4);
-  assert.equal(current.sqlite.prepare("SELECT COUNT(*) AS count FROM timer_alerts").get()?.count, 4);
+  assert.equal(current.sqlite.prepare("SELECT COUNT(*) AS count FROM push_deliveries").get()?.count, 2);
+  assert.equal(current.sqlite.prepare("SELECT COUNT(*) AS count FROM timer_alerts").get()?.count, 2);
   current.sqlite.close();
 });
 
 test("Mini-only route context excludes an earlier MVP without altering any valid saved timer or revision", async () => {
   const current = fixture({ MVP_ALERTS_ENABLED: "false", MINI_ALERTS_ENABLED: "true" });
   await current.request("/api/push/subscribe", "POST", subscription);
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "death-knight", seconds: 300 });
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "naght-sieger", seconds: 360 });
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "boitata", seconds: 420 });
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "death-knight", seconds: 180 });
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "naght-sieger", seconds: 240 });
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "boitata", seconds: 300 });
   const before = current.sqlite.prepare("SELECT * FROM timer_accounts WHERE user_id=?").get(ownerIdentity);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 2);
-  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["納戶特基格 · 10 分鐘提醒", "波伊塔塔 · 10 分鐘提醒"]);
+  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["納戶特基格 · 5 分鐘提醒", "波伊塔塔 · 5 分鐘提醒"]);
   for (const push of current.pushes) {
-    assert.match(push.payload.body, /先前往 納戶特基格（剩 6 分鐘）/);
-    assert.match(push.payload.body, /接著準備 波伊塔塔（剩 7 分鐘；相隔 1 分鐘）/);
+    assert.match(push.payload.body, /先前往 納戶特基格（剩 4 分鐘）/);
+    assert.match(push.payload.body, /接著準備 波伊塔塔（剩 5 分鐘；相隔 1 分鐘）/);
     assert.doesNotMatch(push.payload.body, /死靈騎士|MVP/);
   }
   assert.deepEqual(current.sqlite.prepare("SELECT * FROM timer_accounts WHERE user_id=?").get(ownerIdentity), before);
@@ -560,7 +558,7 @@ test("Mini-only route context excludes an earlier MVP without altering any valid
 test("final dispatch recheck cancels a formerly Mini candidate when it is now a muted MVP", async () => {
   const current = fixture({ MVP_ALERTS_ENABLED: "false", MINI_ALERTS_ENABLED: "true" });
   await current.request("/api/push/subscribe", "POST", subscription);
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "boitata", seconds: 590 });
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "boitata", seconds: 290 });
   const originalDatabase = current.environment.DB!;
   let revised = false;
   current.environment.DB = {
@@ -585,7 +583,7 @@ test("final dispatch recheck cancels a formerly Mini candidate when it is now a 
 test("muting MVP alerts does not retry an existing failed MVP delivery or remove its history", async () => {
   const current = fixture();
   await current.request("/api/push/subscribe", "POST", subscription);
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 590 });
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 290 });
   current.pushResult({ ok: false, status: 503, expired: false });
   assert.equal((await handleScheduled(current.environment, current.dependencies)).failed, 1);
   const deliveryBefore = current.sqlite.prepare("SELECT * FROM push_deliveries").all();
@@ -638,7 +636,7 @@ test("one-minute reminders include the next confirmed boss without duplicate del
 test("dispatcher sends and persists next-boss context from the final account recheck", async () => {
   const current = fixture();
   await current.request("/api/push/subscribe", "POST", subscription);
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 590 });
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 290 });
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "boitata", seconds: 900 });
   const originalDatabase = current.environment.DB!;
   let revised = false;
@@ -670,7 +668,7 @@ test("dispatcher sends and persists next-boss context from the final account rec
 test("scheduled push retries failed deliveries at most three times and removes expired gateways", async () => {
   const current = fixture();
   await current.request("/api/push/subscribe", "POST", subscription);
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 590 });
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 290 });
   current.pushResult({ ok: false, status: 503, expired: false });
   for (let attempt = 0; attempt < 4; attempt++) {
     await handleScheduled(current.environment, current.dependencies);
@@ -680,7 +678,7 @@ test("scheduled push retries failed deliveries at most three times and removes e
   const delivery = current.sqlite.prepare("SELECT status,attempts FROM push_deliveries").get();
   assert.equal(delivery?.status, "failed");
   assert.equal(delivery?.attempts, 3);
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 500 });
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 300 });
   current.pushResult({ ok: false, status: 410, expired: true });
   await handleScheduled(current.environment, current.dependencies);
   assert.equal((await current.service.state(ownerIdentity)).push.subscriptions, 0);
@@ -690,7 +688,7 @@ test("scheduled push retries failed deliveries at most three times and removes e
 test("scheduled lease prevents concurrent dispatch and invalidated timers do not send", async () => {
   const current = fixture();
   await current.request("/api/push/subscribe", "POST", subscription);
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 590 });
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 290 });
   current.sqlite.prepare("INSERT INTO dispatch_lock(id,lease_until) VALUES ('main',?)").run(noon + 55_000);
   const busy = await handleScheduled(current.environment, current.dependencies);
   assert.equal("busy" in busy && busy.busy, true);

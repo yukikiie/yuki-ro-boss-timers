@@ -44,7 +44,7 @@ body { background: #f9dfec; font-family: var(--font-sans); font-weight: 800; col
 .upcoming-route .route-gap strong { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .upcoming-route-close .route-gap > span:first-child { padding: .5cqi 1.2cqi; color: #75294e; background: #ffdaeb; border: 1px solid #d78eae; }
 .upcoming-route .route-note { margin-top: 1cqi; color: #725b7c; font-family: var(--font-readable); font-size: max(2.15cqi, 9px); line-height: 1.6; }
-.app-shell .reminder-milestones { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.app-shell .reminder-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .app-shell .reminder-milestones small { display: block; margin: 6px 0 0; }
 .reference-timers .boss-card { --countdown-height: calc(26 * var(--b-unit)); grid-template-columns: 34cqi minmax(0, 1fr) 19.53cqi; grid-template-rows: minmax(0, 1fr) minmax(51px, 1fr); height: max(27.5cqi, 110px); padding: 1.4cqi 3cqi 1.4cqi 3cqi; column-gap: 1.1cqi; row-gap: 0; margin: 0; box-shadow: none; background: none; }
 .reference-timers .boss-card::before, .reference-timers .boss-card::after { display: none; }

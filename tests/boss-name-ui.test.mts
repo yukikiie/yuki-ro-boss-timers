@@ -147,8 +147,8 @@ test("the existing saved geneticist shortcut retains MVP metadata, animation, ca
   for (const type of ["kill", "countdown"] as const) {
     assert.ok(renderApp([boss], { type, boss }).includes('<h2 id="dialog-title" title="暗・基因學者">基因</h2>'));
   }
-  const reminders = timers.reminderCandidates([boss], timestamp);
-  assert.equal(reminders[0].title, "基因 · 10 分鐘提醒");
+  const reminders = timers.reminderCandidates([boss], timestamp + 300_000);
+  assert.equal(reminders[0].title, "基因 · 5 分鐘提醒");
   assert.equal(reminders[0].bossId, "custom-1hb3imu");
   assert.equal(JSON.stringify(boss), before);
 });
@@ -163,9 +163,9 @@ test("the existing saved Phreeoni shortcut shows its verified MVP information an
   for (const label of ["體型：大型", "屬性：無", "種族：動物", "加入最愛 皮里恩", "皮里恩 更多選項", "皮里恩 計時操作", "皮里恩 剛被擊殺", "皮里恩 設定倒數"]) assert.ok(markup.includes(`aria-label="${label}"`), label);
   assert.ok(markup.includes('data-motion-index="25"'));
   assert.ok(markup.includes('aria-label="皮里恩，距離預計出現 00:10:00"'));
-  const reminder = timers.reminderCandidates([boss], timestamp)[0];
+  const reminder = timers.reminderCandidates([boss], timestamp + 300_000)[0];
   assert.equal(reminder.bossId, "custom-1gjisbs");
-  assert.equal(reminder.title, "皮皮 · 10 分鐘提醒");
+  assert.equal(reminder.title, "皮皮 · 5 分鐘提醒");
   assert.equal(JSON.stringify(boss), before);
 });
 
@@ -212,15 +212,15 @@ test("display aliases do not rename defaults, saved timers, or notification payl
   const defaults = timers.defaultBosses(timestamp);
   const before = JSON.stringify(defaults);
   const observed = JSON.stringify(bosses);
-  const reminders = timers.reminderCandidates(bosses, timestamp);
+  const reminders = timers.reminderCandidates(bosses, timestamp + 300_000);
   assert.equal(defaults.length, 18);
   assert.deepEqual(defaults.map(boss => [boss.id, boss.name]), catalog.bossCatalog.map(boss => [boss.id, boss.name]));
   assert.equal(reminders.length, shortcuts.length);
   for (const [id, name] of shortcuts) {
     const reminder = reminders.find(candidate => candidate.bossId === id)!;
-    assert.equal(reminder.title, `${name} · 10 分鐘提醒`);
+    assert.equal(reminder.title, `${name} · 5 分鐘提醒`);
     assert.ok(reminder.message.includes(name));
-    assert.equal(reminder.threshold, 600);
+    assert.equal(reminder.threshold, 300);
   }
   assert.equal(JSON.stringify(defaults), before);
   assert.equal(JSON.stringify(bosses), observed);

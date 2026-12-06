@@ -198,19 +198,19 @@ test("closed tabs across reset discard yesterday without inventing rotation", ()
   }
 });
 
-test("10minute,5minute and1minute thresholds are inclusive without overlapping", () => {
+test("five-minute and one-minute windows are inclusive and do not overlap", () => {
   const bosses = countdown(defaultBosses(noon), "atroce", 1_200);
   assert.deepEqual(reminderCandidates(bosses, noon + 599_999), []);
-  assert.equal(reminderCandidates(bosses, noon + 600_000)[0].threshold, 600);
-  assert.equal(reminderCandidates(bosses, noon + 899_999)[0].threshold, 600);
+  assert.deepEqual(reminderCandidates(bosses, noon + 600_000), []);
+  assert.deepEqual(reminderCandidates(bosses, noon + 899_999), []);
   assert.equal(reminderCandidates(bosses, noon + 900_000)[0].threshold, 300);
   assert.equal(reminderCandidates(bosses, noon + 1_139_999)[0].threshold, 300);
   assert.equal(reminderCandidates(bosses, noon + 1_140_000)[0].threshold, 60);
   assert.equal(reminderCandidates(bosses, noon + 1_199_999)[0].threshold, 60);
 });
 
-test("exact remaining60/61,300/301 and600/601 seconds select only one reminder", () => {
-  for (const [seconds, threshold] of [[1, 60], [60, 60], [61, 300], [300, 300], [301, 600], [600, 600], [601, null]]) {
+test("exact remaining 60/61 and 300/301 seconds select only the eligible reminder", () => {
+  for (const [seconds, threshold] of [[1, 60], [60, 60], [61, 300], [300, 300], [301, null], [600, null], [601, null]]) {
     const bosses = countdown(defaultBosses(noon), "atroce", seconds);
     const reminders = reminderCandidates(bosses, noon);
     assert.equal(reminders.length, threshold === null ? 0 : 1);
@@ -251,11 +251,11 @@ test("equal future deadlines retain stable input order without MVP or favorite t
   assert.match(reminders[0].message, /先前往 納戶特基格.*接著準備 阿特羅斯.*同時重生/);
 });
 
-test("5minute MVP precedes6minute Mini and both reminders name the first destination and nearby preparation", () => {
+test("the five-minute reminder includes the next boss even outside its reminder window", () => {
   let bosses = countdown(defaultBosses(noon), "naght-sieger", 360);
   bosses = countdown(bosses, "death-knight", 300);
   const reminders = reminderCandidates(bosses, noon);
-  assert.deepEqual(reminders.map((candidate) => [candidate.bossId, candidate.threshold]), [["death-knight", 300], ["naght-sieger", 600]]);
+  assert.deepEqual(reminders.map((candidate) => [candidate.bossId, candidate.threshold]), [["death-knight", 300]]);
   for (const reminder of reminders) {
     assert.match(reminder.message, /先前往 死靈騎士（剩 5 分鐘）/);
     assert.match(reminder.message, /接著準備 納戶特基格（剩 6 分鐘；相隔 1 分鐘）/);
@@ -300,12 +300,11 @@ test("overdue bosses never block the future destination and expiration does not 
   const now = noon + 61_000;
   assert.deepEqual(upcomingBosses(bosses, now).map((boss) => boss.id), ["naght-sieger"]);
   const reminders = reminderCandidates(bosses, now);
-  assert.deepEqual(reminders.map((candidate) => [candidate.bossId, candidate.threshold]), [["death-knight", 0], ["naght-sieger", 300]]);
+  assert.deepEqual(reminders.map((candidate) => [candidate.bossId, candidate.threshold]), [["naght-sieger", 300]]);
   for (const reminder of reminders) {
     assert.match(reminder.message, /先前往 納戶特基格（剩 5 分鐘）/);
     assert.doesNotMatch(reminder.message, /先前往 死靈騎士|已擊殺|重新開始|自動前往/);
   }
-  assert.match(reminders[0].message, /已確認倒數已結束，請確認遊戲中的 Boss 狀態/);
   assert.equal(JSON.stringify(bosses), before);
   assert.equal(normalizeBosses(bosses, now).find((boss) => boss.id === "death-knight").dueAt, noon + 1000);
 });
@@ -347,29 +346,29 @@ test("long custom boss names are shortened only in context and keep the encrypte
   assert.equal(message.isWellFormed(), true);
 });
 
-test("spawn alerts are limited to the exact due time through two minutes", () => {
+test("reminders stop at the exact due time and do not produce a spawn alert", () => {
   const bosses = countdown(defaultBosses(noon), "atroce", 600);
-  assert.equal(reminderCandidates(bosses, noon + 600_000)[0].threshold, 0);
-  assert.equal(reminderCandidates(bosses, noon + 720_000)[0].threshold, 0);
+  assert.deepEqual(reminderCandidates(bosses, noon + 600_000), []);
+  assert.deepEqual(reminderCandidates(bosses, noon + 720_000), []);
   assert.deepEqual(reminderCandidates(bosses, noon + 720_001), []);
   assert.deepEqual(reminderCandidates(bosses, noon + 1_000_000), []);
 });
 
 test("one appropriate reminder per boss, never three catch-up alerts", () => {
   let bosses = countdown(defaultBosses(noon), "atroce", 60);
-  bosses = countdown(bosses, "lady-tanee", 450);
+  bosses = countdown(bosses, "lady-tanee", 360);
   bosses = countdown(bosses, "boitata", 1_200);
   const candidates = reminderCandidates(bosses, noon + 60_000);
-  assert.deepEqual(candidates.map((candidate) => [candidate.bossId, candidate.threshold]), [["atroce", 0], ["lady-tanee", 600]]);
+  assert.deepEqual(candidates.map((candidate) => [candidate.bossId, candidate.threshold]), [["lady-tanee", 300]]);
 });
 
 test("dedup key stays stable for a timer and changes when corrected", () => {
   const bosses = countdown(defaultBosses(noon), "atroce", 600);
-  const first = reminderCandidates(bosses, noon)[0];
-  const later = reminderCandidates(bosses, noon + 300_000)[0];
+  const first = reminderCandidates(bosses, noon + 300_000)[0];
+  const later = reminderCandidates(bosses, noon + 540_000)[0];
   assert.equal(first.cycleKey, later.cycleKey);
   assert.match(first.cycleKey, /2026-10-18:atroce:/);
-  const corrected = countdown(bosses, "atroce", 599, noon + 1_000);
+  const corrected = countdown(bosses, "atroce", 299, noon + 1_000);
   assert.notEqual(reminderCandidates(corrected, noon + 1_000)[0].cycleKey, first.cycleKey);
 });
 
@@ -385,7 +384,7 @@ test("malformed imported data is sanitized without mutation", () => {
 });
 
 test("unconfirmed future observations, bad source and forged kill timers never alert", () => {
-  const good = countdown(defaultBosses(noon), "atroce", 600)[0];
+  const good = countdown(defaultBosses(noon), "atroce", 300)[0];
   const mutations = [
     { observedAt: null }, { observedAt: noon + 1 }, { source: null }, { source: "guessed" },
     { dueAt: "123" }, { dueAt: NaN }, { dueAt: Infinity }, { observedAt: noon - 86_400_000 },

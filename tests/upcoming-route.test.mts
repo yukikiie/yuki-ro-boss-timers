@@ -213,11 +213,11 @@ test("the isolated all-boss preview includes all twenty-six animated identities 
   assert.equal(JSON.stringify(timers.defaultBosses(now)), before);
 });
 
-test("notification and form copy consistently describe ten, five and one-minute reminders", () => {
-  assert.match(pageSource, /10 分鐘、5 分鐘、1 分鐘及出現提醒/);
+test("notification and form copy consistently describe five and one-minute reminders", () => {
+  assert.match(pageSource, /預計重生前 5 分鐘和 1 分鐘/);
   assert.match(pageSource, /time: "01", caption: "分鐘前", label: "最後準備"/);
-  assert.match(pageSource, /不補發已錯過的 10、5 或 1 分鐘通知/);
-  assert.match(pageSource, /提醒會在 10、5、1 分鐘及預計出現時送出/);
-  assert.match(source("../src/approved-art.css"), /\.app-shell \.reminder-milestones \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
-  assert.doesNotMatch(pageSource, /不補發已錯過的 10 或 5 分鐘|10 分鐘、5 分鐘及出現提醒/);
+  assert.match(pageSource, /不補發已錯過的 5 分鐘或 1 分鐘通知/);
+  assert.match(pageSource, /提醒會在預計重生前 5 分鐘和 1 分鐘送出/);
+  assert.match(source("../src/approved-art.css"), /\.app-shell \.reminder-milestones \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
+  assert.doesNotMatch(pageSource, /time: "(10|00)"|出現提醒/);
 });
