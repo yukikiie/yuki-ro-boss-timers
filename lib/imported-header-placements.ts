@@ -19,7 +19,7 @@ function placement(fileId: ImportedHeaderFileId, x: number, y: number, width: nu
 export const IMPORTED_HEADER_PLACEMENTS: Record<BackgroundThemeId, Record<ThemeLayout, ImportedHeaderPlacement[]>> = {
   "moon-garden": {
     desktop: [
-      placement("1063", 528, 204, 46, "grass", "dry middle garden landing beside the stone path", "middle"),
+      placement("1063", 540, 187, 46, "grass", "grass on the middle garden terrace", "middle"),
       placement("1242", 278, 217, 46, "grass", "grass on the left middle garden landing", "middle"),
       placement("1388", 828, 146, 36, "air", "open air beside the upper waterfall", "distant"),
       placement("1572", 360, 272, 58, "grass", "grass beside the inner path bend", "foreground"),
@@ -36,7 +36,7 @@ export const IMPORTED_HEADER_PLACEMENTS: Record<BackgroundThemeId, Record<ThemeL
       placement("1727", 323, 372, 64, "grass", "left terrace beside the castle path", "distant"),
       placement("1894", 940, 497, 88, "rock", "dry right bridge-bank ledge", "middle"),
       placement("2316", 491, 565, 86, "path", "middle bend of the stone garden path", "middle"),
-      placement("3505", 210, 688, 118, "grass", "left foreground flower bank", "foreground"),
+      placement("3505", 128, 624, 118, "rock", "flat stone on the left foreground terrace", "foreground"),
     ],
   },
   "mushroom-forest": {
@@ -67,17 +67,17 @@ export const IMPORTED_HEADER_PLACEMENTS: Record<BackgroundThemeId, Record<ThemeL
       placement("1242", 530, 129, 34, "grass", "middle arch-island turf left of the wizard Poring", "distant"),
       placement("1388", 905, 166, 48, "air", "open clouds below the right arch island", "middle"),
       placement("1572", 646, 269, 58, "path", "right bend of the main island trail", "foreground"),
-      placement("1727", 376, 116, 32, "grass", "distant island beside its pink shrub", "distant"),
+      placement("1727", 390, 111, 32, "grass", "distant island beside its pink shrub", "distant"),
       placement("1894", 337, 199, 46, "rock", "flat stone along the main island back edge", "middle"),
       placement("2316", 715, 244, 54, "grass", "back grass of the main island", "middle"),
       placement("3505", 80, 217, 58, "grass", "left main-island turf beneath the cherry tree", "middle"),
     ],
     mobile: [
-      placement("1063", 640, 447, 100, "path", "clear right side of the main island trail", "middle"),
-      placement("1242", 420, 329, 72, "grass", "small middle-left island beneath its yellow tree", "distant"),
+      placement("1063", 632, 452, 100, "path", "clear right side of the main island trail", "middle"),
+      placement("1242", 449, 332, 72, "grass", "grass on the small island left of the main arch", "distant"),
       placement("1388", 788, 363, 90, "air", "cloud gap beside the right pink-shrub island", "middle"),
       placement("1572", 690, 560, 115, "grass", "right foreground turf beside the island trail", "foreground"),
-      placement("1727", 574, 174, 64, "grass", "upper island beneath its pink tree", "distant"),
+      placement("1727", 539, 191, 64, "grass", "upper island beside its pink shrub", "distant"),
       placement("1894", 930, 382, 92, "rock", "right main-island rear stone landing", "middle"),
       placement("2316", 515, 430, 95, "grass", "upper main-island trail verge", "middle"),
       placement("3505", 105, 493, 112, "grass", "left main-island grass near the rim", "foreground"),

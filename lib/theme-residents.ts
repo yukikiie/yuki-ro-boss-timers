@@ -32,7 +32,7 @@ function resident(id: ThemeResidentId, x: number, y: number, width: number, supp
 export const THEME_RESIDENTS: Record<BackgroundThemeId, Record<ThemeLayout, ThemeResident[]>> = {
   "moon-garden": {
     desktop: [
-      resident("peco-chick", 166, 180, 24, "rock", "left garden terrace stone", "distant"),
+      resident("peco-chick", 166, 164, 24, "rock", "top of the left garden terrace", "distant"),
       resident("hat-poring", 380, 206, 30, "grass", "grass below the castle steps", "distant", "left"),
       resident("blue-ghost", 737, 230, 29, "rock", "dry bridge approach on the near bank", "middle"),
       resident("angel-poring", 645, 132, 36, "air", "open sky above the distant valley", "distant", "left"),
@@ -48,7 +48,7 @@ export const THEME_RESIDENTS: Record<BackgroundThemeId, Record<ThemeLayout, Them
       resident("blue-ghost", 713, 492, 55, "rock", "dry left bridge-bank stone", "middle", "left"),
       resident("leaf-poring", 246, 560, 83, "rock", "left foreground flat stone terrace", "middle"),
       resident("lunatic", 610, 612, 85, "path", "near bend of the garden path", "foreground", "left"),
-      resident("pink-poring", 420, 676, 103, "grass", "front left grass beside the path", "foreground"),
+      resident("pink-poring", 422, 638, 103, "rock", "front left terrace beside the path", "foreground"),
       resident("purple-poring", 790, 672, 96, "grass", "front grass on the dry bank", "foreground", "left"),
     ],
   },
@@ -77,9 +77,9 @@ export const THEME_RESIDENTS: Record<BackgroundThemeId, Record<ThemeLayout, Them
   "sky-islands": {
     desktop: [
       resident("peco-chick", 150, 218, 24, "rock", "square stone at the left of the main island", "middle"),
-      resident("blue-ghost", 214, 134, 21, "grass", "small distant left floating island", "distant"),
+      resident("blue-ghost", 214, 128, 21, "grass", "small distant left floating island", "distant"),
       resident("hat-poring", 573, 129, 24, "grass", "middle floating island beside the pillars", "distant", "left"),
-      resident("angel-poring", 425, 132, 38, "air", "cloud gap between the islands", "middle"),
+      resident("angel-poring", 437, 132, 38, "air", "cloud gap between the islands", "middle"),
       resident("lunatic", 375, 241, 41, "path", "left bend of the main island trail", "middle"),
       resident("leaf-poring", 246, 275, 42, "grass", "main island's near left grass", "foreground"),
       resident("pink-poring", 526, 280, 53, "grass", "main island's near grassy rim", "foreground", "left"),
@@ -88,7 +88,7 @@ export const THEME_RESIDENTS: Record<BackgroundThemeId, Record<ThemeLayout, Them
     mobile: [
       resident("blue-ghost", 258, 241, 45, "grass", "small island at the left tree bough", "distant"),
       resident("hat-poring", 664, 282, 49, "grass", "grass beside the middle island arch", "distant", "left"),
-      resident("angel-poring", 515, 291, 72, "air", "open cloud gap between islands", "middle"),
+      resident("angel-poring", 543, 291, 72, "air", "open cloud gap between islands", "middle"),
       resident("peco-chick", 150, 391, 52, "rock", "left square stone on the main island", "middle"),
       resident("lunatic", 394, 472, 84, "path", "left bend of the main island path", "middle"),
       resident("leaf-poring", 250, 524, 84, "grass", "near left island turf", "foreground"),
@@ -101,7 +101,7 @@ export const THEME_RESIDENTS: Record<BackgroundThemeId, Record<ThemeLayout, Them
       resident("peco-chick", 282, 155, 24, "rock", "left middle shelf beside the cyan crystals", "distant"),
       resident("blue-ghost", 794, 147, 28, "rock", "right middle crystal shelf", "distant", "left"),
       resident("angel-poring", 690, 132, 36, "air", "open cave air beside the rear cascade", "distant", "left"),
-      resident("hat-poring", 161, 209, 32, "rock", "left low shelf above the pool", "middle"),
+      resident("hat-poring", 158, 200, 32, "rock", "left low shelf above the pool", "middle"),
       resident("leaf-poring", 452, 222, 34, "rock", "back edge of the main stone floor", "middle"),
       resident("purple-poring", 322, 279, 49, "rock", "left foreground stone platform", "foreground"),
       resident("pink-poring", 586, 302, 54, "rock", "front central stone platform", "foreground", "left"),
@@ -114,7 +114,7 @@ export const THEME_RESIDENTS: Record<BackgroundThemeId, Record<ThemeLayout, Them
       resident("hat-poring", 297, 466, 67, "rock", "left lower shelf above the water", "middle"),
       resident("leaf-poring", 536, 529, 75, "rock", "rear edge of the main dry platform", "middle"),
       resident("purple-poring", 265, 531, 96, "rock", "left foreground platform", "foreground"),
-      resident("pink-poring", 562, 628, 103, "rock", "near centre of the main platform", "foreground"),
+      resident("pink-poring", 560, 597, 103, "rock", "near centre of the main platform", "foreground"),
       resident("lunatic", 785, 538, 86, "rock", "right edge of the dry main platform", "foreground", "left"),
     ],
   },

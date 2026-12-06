@@ -28,8 +28,8 @@ test("the five immutable background choices use only complete desktop and mobile
   assert.ok(Object.isFrozen(themes.BACKGROUND_THEMES));
   for (const theme of themes.BACKGROUND_THEMES) {
     assert.ok(Object.isFrozen(theme));
-    assert.equal(theme.desktop, `/art/backgrounds/${theme.id}-desktop-soft-v2.png`);
-    assert.equal(theme.mobile, `/art/backgrounds/${theme.id}-mobile-soft-v2.png`);
+    assert.equal(theme.desktop, `/art/backgrounds/${theme.id}-desktop-chibi-v3.png`);
+    assert.equal(theme.mobile, `/art/backgrounds/${theme.id}-mobile-chibi-v3.png`);
     assert.equal(themes.resolveBackgroundTheme(theme.id), theme);
     assert.ok(Object.isFrozen(theme.desktopSize) && Object.isFrozen(theme.mobileSize));
     for (const [path, size] of [[theme.desktop, theme.desktopSize], [theme.mobile, theme.mobileSize]] as const) {
