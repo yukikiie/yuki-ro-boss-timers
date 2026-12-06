@@ -148,7 +148,7 @@ test("the existing saved geneticist shortcut retains MVP metadata, animation, ca
     assert.ok(renderApp([boss], { type, boss }).includes('<h2 id="dialog-title" title="暗・基因學者">基因</h2>'));
   }
   const reminders = timers.reminderCandidates([boss], timestamp + 300_000);
-  assert.equal(reminders[0].title, "基因 · 5 分鐘提醒");
+  assert.equal(reminders[0].title, "基因（火人形）");
   assert.equal(reminders[0].bossId, "custom-1hb3imu");
   assert.equal(JSON.stringify(boss), before);
 });
@@ -165,7 +165,7 @@ test("the existing saved Phreeoni shortcut shows its verified MVP information an
   assert.ok(markup.includes('aria-label="皮里恩，距離預計出現 00:10:00"'));
   const reminder = timers.reminderCandidates([boss], timestamp + 300_000)[0];
   assert.equal(reminder.bossId, "custom-1gjisbs");
-  assert.equal(reminder.title, "皮皮 · 5 分鐘提醒");
+  assert.equal(reminder.title, "皮皮（無動物）");
   assert.equal(JSON.stringify(boss), before);
 });
 
@@ -218,8 +218,9 @@ test("display aliases do not rename defaults, saved timers, or notification payl
   assert.equal(reminders.length, shortcuts.length);
   for (const [id, name] of shortcuts) {
     const reminder = reminders.find(candidate => candidate.bossId === id)!;
-    assert.equal(reminder.title, `${name} · 5 分鐘提醒`);
-    assert.ok(reminder.message.includes(name));
+    const details = catalog.bossDetails({ id, name })!;
+    assert.equal(reminder.title, `${name}（${details.element}${details.race}）`);
+    assert.match(reminder.message, /^預計重生 \d{2}:\d{2}:\d{2} HKT$/);
     assert.equal(reminder.threshold, 300);
   }
   assert.equal(JSON.stringify(defaults), before);

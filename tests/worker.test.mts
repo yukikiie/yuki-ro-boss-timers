@@ -8,7 +8,6 @@ import worker, { handleRequest, handleScheduled } from "../worker/index.ts";
 import { allowedOrigin, applicationUrl, createTimerService, digest, ownerIdentity } from "../worker/service.ts";
 import type { WorkerEnvironment } from "../worker/service.ts";
 import type { PushPayload, PushResult, ValidatedSubscription, VapidEnvironment } from "../lib/push.ts";
-import { updateBoss } from "../lib/timers.js";
 
 const migration = await readFile(new URL("../worker/migrations/0001_timers.sql", import.meta.url), "utf8");
 const connectionKey = Buffer.alloc(32, 173).toString("base64url");
@@ -283,7 +282,7 @@ test("public mode sends only five-minute and one-minute alerts once per device",
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, expected);
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   }
-  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["夢羅克 · 5 分鐘提醒", "夢羅克 · 1 分鐘提醒"]);
+  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["夢羅克（暗惡魔）", "夢羅克（暗惡魔）"]);
   current.sqlite.close();
 });
 
@@ -443,10 +442,10 @@ test("minute scheduled dispatch works without a browser, deduplicates, and expir
   assert.equal((await current.service.state(ownerIdentity)).push.schedulerReady, false);
   current.now(noon + 300_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
-  assert.match(current.pushes[0].payload.title, /5 分鐘提醒/);
+  assert.equal(current.pushes[0].payload.body, "預計重生 12:09:50 HKT");
   current.now(noon + 530_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
-  assert.match(current.pushes[1].payload.title, /1 分鐘提醒/);
+  assert.equal(current.pushes[1].payload.body, "預計重生 12:09:50 HKT");
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   assert.equal(current.pushes.length, 2);
   current.now(noon + 590_000);
@@ -525,8 +524,8 @@ test("Mini alerts use both reminder windows and deduplicate while keeping saved 
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, expected);
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   }
-  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["波伊塔塔 · 5 分鐘提醒", "波伊塔塔 · 1 分鐘提醒"]);
-  for (const push of current.pushes) assert.doesNotMatch(push.payload.body, /夢羅克|MVP/);
+  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["波伊塔塔（火動物）", "波伊塔塔（火動物）"]);
+  for (const push of current.pushes) assert.equal(push.payload.body, "預計重生 12:09:50 HKT");
   const after = (await current.service.state(ownerIdentity)).bosses;
   assert.deepEqual(after.map(({ status, ...saved }) => saved), before.map(({ status, ...saved }) => saved));
   assert.equal(after.find((boss: { id: string }) => boss.id === "morocc").status, "due");
@@ -536,7 +535,7 @@ test("Mini alerts use both reminder windows and deduplicate while keeping saved 
   current.sqlite.close();
 });
 
-test("Mini-only route context excludes an earlier MVP without altering any valid saved timer or revision", async () => {
+test("Mini-only notifications exclude an earlier MVP and preserve all saved timers", async () => {
   const current = fixture({ MVP_ALERTS_ENABLED: "false", MINI_ALERTS_ENABLED: "true" });
   await current.request("/api/push/subscribe", "POST", subscription);
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "death-knight", seconds: 180 });
@@ -544,12 +543,8 @@ test("Mini-only route context excludes an earlier MVP without altering any valid
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "boitata", seconds: 300 });
   const before = current.sqlite.prepare("SELECT * FROM timer_accounts WHERE user_id=?").get(ownerIdentity);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 2);
-  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["納戶特基格 · 5 分鐘提醒", "波伊塔塔 · 5 分鐘提醒"]);
-  for (const push of current.pushes) {
-    assert.match(push.payload.body, /先前往 納戶特基格（剩 4 分鐘）/);
-    assert.match(push.payload.body, /接著準備 波伊塔塔（剩 5 分鐘；相隔 1 分鐘）/);
-    assert.doesNotMatch(push.payload.body, /死靈騎士|MVP/);
-  }
+  assert.deepEqual(current.pushes.map((push) => push.payload.title), ["納戶特基格（念惡魔）", "波伊塔塔（火動物）"]);
+  assert.deepEqual(current.pushes.map(push => push.payload.body), ["預計重生 12:04:00 HKT", "預計重生 12:05:00 HKT"]);
   assert.deepEqual(current.sqlite.prepare("SELECT * FROM timer_accounts WHERE user_id=?").get(ownerIdentity), before);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   current.sqlite.close();
@@ -618,22 +613,22 @@ test("MVP mute leaves explicit device test notifications and kind-independent su
   current.sqlite.close();
 });
 
-test("one-minute reminders include the next confirmed boss without duplicate deliveries", async () => {
+test("one-minute reminders include only the current boss and spawn time without duplicate deliveries", async () => {
   const current = fixture();
   await current.request("/api/push/subscribe", "POST", subscription);
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 60 });
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "boitata", seconds: 900 });
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
   assert.equal(current.pushes.length, 1);
-  assert.match(current.pushes[0].payload.title, /夢羅克.*1 分鐘提醒/);
-  assert.match(current.pushes[0].payload.body, /波伊塔塔/);
+  assert.equal(current.pushes[0].payload.title, "夢羅克（暗惡魔）");
+  assert.equal(current.pushes[0].payload.body, "預計重生 12:01:00 HKT");
   current.now(noon + 1_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   assert.equal(current.pushes.length, 1);
   current.sqlite.close();
 });
 
-test("dispatcher sends and persists next-boss context from the final account recheck", async () => {
+test("dispatcher sends and persists the latest saved boss name from the final account recheck", async () => {
   const current = fixture();
   await current.request("/api/push/subscribe", "POST", subscription);
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 290 });
@@ -645,8 +640,8 @@ test("dispatcher sends and persists next-boss context from the final account rec
       if (query === "SELECT bosses FROM timer_accounts WHERE user_id=?" && !revised) {
         revised = true;
         const record = current.sqlite.prepare("SELECT bosses FROM timer_accounts WHERE user_id=?").get(ownerIdentity) as { bosses: string };
-        const cleared = updateBoss(JSON.parse(record.bosses), { type: "clear", bossId: "boitata" }, noon);
-        const bosses = updateBoss(cleared, { type: "countdown", bossId: "lady-tanee", seconds: 900 }, noon);
+        const bosses = JSON.parse(record.bosses).map((boss: { id: string }) =>
+          boss.id === "morocc" ? { ...boss, name: "夢羅" } : boss);
         current.sqlite.prepare("UPDATE timer_accounts SET bosses=?,revision=revision+1 WHERE user_id=?").run(JSON.stringify(bosses), ownerIdentity);
       }
       return originalDatabase.prepare(query);
@@ -655,11 +650,11 @@ test("dispatcher sends and persists next-boss context from the final account rec
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
   assert.equal(revised, true);
   assert.equal(current.pushes.length, 1);
-  assert.match(current.pushes[0].payload.body, /嗒妮小姐/);
-  assert.doesNotMatch(current.pushes[0].payload.body, /波伊塔塔/);
-  const alert = current.sqlite.prepare("SELECT message FROM timer_alerts WHERE user_id=?").get(ownerIdentity) as { message: string };
-  assert.match(alert.message, /嗒妮小姐/);
-  assert.doesNotMatch(alert.message, /波伊塔塔/);
+  assert.equal(current.pushes[0].payload.title, "夢羅（暗惡魔）");
+  assert.equal(current.pushes[0].payload.body, "預計重生 12:04:50 HKT");
+  const alert = current.sqlite.prepare("SELECT title, message FROM timer_alerts WHERE user_id=?").get(ownerIdentity);
+  assert.equal(alert?.title, current.pushes[0].payload.title);
+  assert.equal(alert?.message, current.pushes[0].payload.body);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   assert.equal(current.pushes.length, 1);
   current.sqlite.close();

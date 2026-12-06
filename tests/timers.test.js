@@ -223,7 +223,7 @@ test("late dispatcher checks select the current1minute window, never missed catc
   const late = reminderCandidates(bosses, noon + 1_155_000);
   assert.equal(late.length, 1);
   assert.equal(late[0].threshold, 60);
-  assert.equal(late[0].title, "阿特羅斯 · 1 分鐘提醒");
+  assert.equal(late[0].title, "阿特羅斯（暗動物）");
   assert.deepEqual(reminderCandidates(bosses, noon + 1_320_001), []);
 });
 
@@ -248,33 +248,27 @@ test("equal future deadlines retain stable input order without MVP or favorite t
   assert.deepEqual(upcomingBosses(selected, noon).map((boss) => boss.id), ["naght-sieger", "atroce"]);
   const reminders = reminderCandidates(selected, noon);
   assert.deepEqual(reminders.map((candidate) => candidate.bossId), ["naght-sieger", "atroce"]);
-  assert.match(reminders[0].message, /先前往 納戶特基格.*接著準備 阿特羅斯.*同時重生/);
+  assert.deepEqual(reminders.map(candidate => candidate.message), ["預計重生 12:05:00 HKT", "預計重生 12:05:00 HKT"]);
 });
 
-test("the five-minute reminder includes the next boss even outside its reminder window", () => {
+test("the five-minute reminder shows only the named boss, metadata and exact spawn time", () => {
   let bosses = countdown(defaultBosses(noon), "naght-sieger", 360);
-  bosses = countdown(bosses, "death-knight", 300);
+  bosses = countdown(bosses, "boitata", 293);
   const reminders = reminderCandidates(bosses, noon);
-  assert.deepEqual(reminders.map((candidate) => [candidate.bossId, candidate.threshold]), [["death-knight", 300]]);
-  for (const reminder of reminders) {
-    assert.match(reminder.message, /先前往 死靈騎士（剩 5 分鐘）/);
-    assert.match(reminder.message, /接著準備 納戶特基格（剩 6 分鐘；相隔 1 分鐘）/);
-  }
-  assert.equal(bosses.find((boss) => boss.id === "death-knight").dueAt, noon + 300_000);
-  assert.equal(bosses.find((boss) => boss.id === "naght-sieger").dueAt, noon + 360_000);
+  assert.deepEqual(reminders.map(({ bossId, threshold, title, message }) => ({ bossId, threshold, title, message })), [{
+    bossId: "boitata", threshold: 300, title: "波伊塔塔（火動物）", message: "預計重生 12:04:53 HKT",
+  }]);
 });
 
-test("nearby preparation includes a five-minute gap but not a larger gap", () => {
-  let bosses = countdown(defaultBosses(noon), "death-knight", 60);
-  bosses = countdown(bosses, "naght-sieger", 360);
-  assert.match(reminderCandidates(bosses, noon)[0].message, /接著準備 納戶特基格（剩 6 分鐘；相隔 5 分鐘）/);
-  bosses = countdown(bosses, "naght-sieger", 361);
-  const message = reminderCandidates(bosses, noon)[0].message;
-  assert.match(message, /下一隻 納戶特基格（剩 6 分 1 秒）/);
-  assert.doesNotMatch(message, /接著準備/);
+test("reminder time includes the Hong Kong date when the respawn crosses midnight", () => {
+  const start = at("2026-10-18T23:58:24+08:00");
+  const bosses = countdown(defaultBosses(start), "boitata", 120, start);
+  const reminder = reminderCandidates(bosses, start)[0];
+  assert.equal(reminder.title, "波伊塔塔（火動物）");
+  assert.equal(reminder.message, "預計重生 10/19 00:00:24 HKT");
 });
 
-test("queue and reminder context follow correction and removal without changing another boss timer", () => {
+test("queue and reminder deadlines follow correction and removal without changing another boss timer", () => {
   let bosses = countdown(defaultBosses(noon), "naght-sieger", 360);
   bosses = countdown(bosses, "death-knight", 300);
   const knight = bosses.find((boss) => boss.id === "death-knight");
@@ -283,13 +277,12 @@ test("queue and reminder context follow correction and removal without changing 
   assert.deepEqual(upcomingBosses(bosses, noon + 1_000).map((boss) => boss.id), ["naght-sieger", "death-knight"]);
   assert.deepEqual(bosses.find((boss) => boss.id === knight.id), knight);
   const corrected = reminderCandidates(bosses, noon + 1_000);
-  assert.match(corrected[0].message, /先前往 納戶特基格.*接著準備 死靈騎士/);
+  assert.equal(corrected[0].message, "預計重生 12:02:01 HKT");
   assert.equal(corrected.find((candidate) => candidate.bossId === knight.id).cycleKey, originalKnightKey);
   bosses = updateBoss(bosses, { type: "remove", bossId: "naght-sieger" }, noon + 1_000);
   assert.deepEqual(upcomingBosses(bosses, noon + 1_000).map((boss) => boss.id), ["death-knight"]);
   const remaining = reminderCandidates(bosses, noon + 1_000);
-  assert.match(remaining[0].message, /先前往 死靈騎士（剩 4 分 59 秒）。/);
-  assert.doesNotMatch(remaining[0].message, /納戶特基格|接著準備/);
+  assert.equal(remaining[0].message, "預計重生 12:05:00 HKT");
   assert.equal(remaining[0].cycleKey, originalKnightKey);
 });
 
@@ -301,10 +294,7 @@ test("overdue bosses never block the future destination and expiration does not 
   assert.deepEqual(upcomingBosses(bosses, now).map((boss) => boss.id), ["naght-sieger"]);
   const reminders = reminderCandidates(bosses, now);
   assert.deepEqual(reminders.map((candidate) => [candidate.bossId, candidate.threshold]), [["naght-sieger", 300]]);
-  for (const reminder of reminders) {
-    assert.match(reminder.message, /先前往 納戶特基格（剩 5 分鐘）/);
-    assert.doesNotMatch(reminder.message, /先前往 死靈騎士|已擊殺|重新開始|自動前往/);
-  }
+  assert.equal(reminders[0].message, "預計重生 12:06:01 HKT");
   assert.equal(JSON.stringify(bosses), before);
   assert.equal(normalizeBosses(bosses, now).find((boss) => boss.id === "death-knight").dueAt, noon + 1000);
 });
@@ -323,27 +313,15 @@ test("queue excludes unconfirmed, invalid, paused, resting, expired-cycle and ex
   assert.deepEqual(upcomingBosses(undefined, noon), []);
 });
 
-test("long custom boss names are shortened only in context and keep the encrypted payload within320characters", () => {
-  let bosses = defaultBosses(noon);
-  for (const [name, seconds] of [["甲".repeat(60), 59], ["乙".repeat(60), 61], ["丙".repeat(60), 300]]) {
-    bosses = updateBoss(bosses, { type: "add", name, kind: "MVP" }, noon);
-    bosses = countdown(bosses, bosses.at(-1).id, seconds);
-  }
-  for (const reminder of reminderCandidates(bosses, noon)) {
-    assert.ok(reminder.message.length <= 320);
+test("unrecognized custom bosses preserve their full name without guessed metadata", () => {
+  for (const name of ["甲".repeat(60), "🐱".repeat(30)]) {
+    const added = updateBoss(defaultBosses(noon), { type: "add", name, kind: "Mini" }, noon);
+    const bosses = countdown(added, added.at(-1).id, 60);
+    const reminder = reminderCandidates(bosses, noon)[0];
+    assert.equal(reminder.title, name);
+    assert.equal(reminder.message, "預計重生 12:01:00 HKT");
     assert.ok(reminder.title.length <= 120);
-    assert.ok(reminder.message.includes(`${"甲".repeat(24)}…`));
-    assert.ok(reminder.message.includes(`${"乙".repeat(24)}…`));
-    const own = bosses.find((boss) => boss.id === reminder.bossId);
-    assert.ok(reminder.message.startsWith(`MVP ${own.name} `));
-    assert.ok(reminder.title.startsWith(own.name));
   }
-  const unicode = updateBoss(defaultBosses(noon), { type: "add", name: "🐱".repeat(30), kind: "Mini" }, noon);
-  const observed = countdown(unicode, unicode.at(-1).id, 60);
-  const message = reminderCandidates(observed, noon)[0].message;
-  assert.ok(message.length <= 320);
-  assert.ok(message.includes(`${"🐱".repeat(24)}…`));
-  assert.equal(message.isWellFormed(), true);
 });
 
 test("reminders stop at the exact due time and do not produce a spawn alert", () => {
