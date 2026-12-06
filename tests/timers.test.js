@@ -203,13 +203,14 @@ test("ten-minute and one-minute windows are inclusive and do not overlap", () =>
   assert.deepEqual(reminderCandidates(bosses, noon + 599_999), []);
   assert.equal(reminderCandidates(bosses, noon + 600_000)[0].threshold, 600);
   assert.equal(reminderCandidates(bosses, noon + 900_000)[0].threshold, 600);
-  assert.equal(reminderCandidates(bosses, noon + 1_139_999)[0].threshold, 600);
+  assert.equal(reminderCandidates(bosses, noon + 1_109_999)[0].threshold, 600);
+  assert.equal(reminderCandidates(bosses, noon + 1_110_000)[0].threshold, 60);
   assert.equal(reminderCandidates(bosses, noon + 1_140_000)[0].threshold, 60);
   assert.equal(reminderCandidates(bosses, noon + 1_199_999)[0].threshold, 60);
 });
 
-test("exact remaining 60/61 and 600/601 seconds select only the eligible reminder", () => {
-  for (const [seconds, threshold] of [[1, 60], [60, 60], [61, 600], [300, 600], [600, 600], [601, null]]) {
+test("exact remaining 90/91 and 600/601 seconds select only the eligible reminder", () => {
+  for (const [seconds, threshold] of [[1, 60], [62, 60], [90, 60], [91, 600], [300, 600], [600, 600], [601, null]]) {
     const bosses = countdown(defaultBosses(noon), "atroce", seconds);
     const reminders = reminderCandidates(bosses, noon);
     assert.equal(reminders.length, threshold === null ? 0 : 1);
@@ -247,7 +248,7 @@ test("equal future deadlines retain stable input order without MVP or favorite t
   assert.deepEqual(upcomingBosses(selected, noon).map((boss) => boss.id), ["naght-sieger", "atroce"]);
   const reminders = reminderCandidates(selected, noon);
   assert.deepEqual(reminders.map((candidate) => candidate.bossId), ["naght-sieger", "atroce"]);
-  assert.deepEqual(reminders.map(candidate => candidate.message), ["預計重生 12:05:00 HKT", "預計重生 12:05:00 HKT"]);
+  assert.deepEqual(reminders.map(candidate => candidate.message), ["重生前 10 分鐘提醒\n預計重生 12:05:00 HKT", "重生前 10 分鐘提醒\n預計重生 12:05:00 HKT"]);
 });
 
 test("the ten-minute reminder shows only the named boss, metadata and exact spawn time", () => {
@@ -256,7 +257,7 @@ test("the ten-minute reminder shows only the named boss, metadata and exact spaw
   bosses = countdown(bosses, "boitata", 600, observedAt);
   const reminders = reminderCandidates(bosses, observedAt);
   assert.deepEqual(reminders.map(({ bossId, threshold, title, message }) => ({ bossId, threshold, title, message })), [{
-    bossId: "boitata", threshold: 600, title: "波伊塔塔（火動物）", message: "預計重生 12:04:53 HKT",
+    bossId: "boitata", threshold: 600, title: "波伊塔塔（火動物）", message: "重生前 10 分鐘提醒\n預計重生 12:04:53 HKT",
   }]);
 });
 
@@ -265,7 +266,7 @@ test("reminder time includes the Hong Kong date when the respawn crosses midnigh
   const bosses = countdown(defaultBosses(start), "boitata", 120, start);
   const reminder = reminderCandidates(bosses, start)[0];
   assert.equal(reminder.title, "波伊塔塔（火動物）");
-  assert.equal(reminder.message, "預計重生 10/19 00:00:24 HKT");
+  assert.equal(reminder.message, "重生前 10 分鐘提醒\n預計重生 10/19 00:00:24 HKT");
 });
 
 test("queue and reminder deadlines follow correction and removal without changing another boss timer", () => {
@@ -277,12 +278,12 @@ test("queue and reminder deadlines follow correction and removal without changin
   assert.deepEqual(upcomingBosses(bosses, noon + 1_000).map((boss) => boss.id), ["naght-sieger", "death-knight"]);
   assert.deepEqual(bosses.find((boss) => boss.id === knight.id), knight);
   const corrected = reminderCandidates(bosses, noon + 1_000);
-  assert.equal(corrected[0].message, "預計重生 12:02:01 HKT");
+  assert.equal(corrected[0].message, "重生前 10 分鐘提醒\n預計重生 12:02:01 HKT");
   assert.equal(corrected.find((candidate) => candidate.bossId === knight.id).cycleKey, originalKnightKey);
   bosses = updateBoss(bosses, { type: "remove", bossId: "naght-sieger" }, noon + 1_000);
   assert.deepEqual(upcomingBosses(bosses, noon + 1_000).map((boss) => boss.id), ["death-knight"]);
   const remaining = reminderCandidates(bosses, noon + 1_000);
-  assert.equal(remaining[0].message, "預計重生 12:05:00 HKT");
+  assert.equal(remaining[0].message, "重生前 10 分鐘提醒\n預計重生 12:05:00 HKT");
   assert.equal(remaining[0].cycleKey, originalKnightKey);
 });
 
@@ -294,7 +295,7 @@ test("overdue bosses never block the future destination and expiration does not 
   assert.deepEqual(upcomingBosses(bosses, now).map((boss) => boss.id), ["naght-sieger"]);
   const reminders = reminderCandidates(bosses, now);
   assert.deepEqual(reminders.map((candidate) => [candidate.bossId, candidate.threshold]), [["naght-sieger", 600]]);
-  assert.equal(reminders[0].message, "預計重生 12:06:01 HKT");
+  assert.equal(reminders[0].message, "重生前 10 分鐘提醒\n預計重生 12:06:01 HKT");
   assert.equal(JSON.stringify(bosses), before);
   assert.equal(normalizeBosses(bosses, now).find((boss) => boss.id === "death-knight").dueAt, noon + 1000);
 });
@@ -319,7 +320,7 @@ test("unrecognized custom bosses preserve their full name without guessed metada
     const bosses = countdown(added, added.at(-1).id, 60);
     const reminder = reminderCandidates(bosses, noon)[0];
     assert.equal(reminder.title, name);
-    assert.equal(reminder.message, "預計重生 12:01:00 HKT");
+    assert.equal(reminder.message, "重生前 1 分鐘提醒\n預計重生 12:01:00 HKT");
     assert.ok(reminder.title.length <= 120);
   }
 });

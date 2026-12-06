@@ -300,7 +300,7 @@ test("a previously delivered five-minute alert counts as the early reminder for 
   assert.equal(current.pushes.length, 0);
   current.now(noon + 180_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
-  assert.equal(current.pushes[0].payload.body, "預計重生 12:04:00 HKT");
+  assert.equal(current.pushes[0].payload.body, "重生前 1 分鐘提醒\n預計重生 12:04:00 HKT");
   current.sqlite.close();
 });
 
@@ -459,10 +459,11 @@ test("minute scheduled dispatch works without a browser, deduplicates, and expir
   current.now(noon + 180_000);
   assert.equal((await current.service.state(ownerIdentity)).push.schedulerReady, false);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
-  assert.equal(current.pushes[0].payload.body, "預計重生 12:13:00 HKT");
-  current.now(noon + 720_000);
+  assert.equal(current.pushes[0].payload.body, "重生前 10 分鐘提醒\n預計重生 12:13:00 HKT");
+  current.now(noon + 718_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
-  assert.equal(current.pushes[1].payload.body, "預計重生 12:13:00 HKT");
+  assert.equal(current.pushes[1].payload.body, "重生前 1 分鐘提醒\n預計重生 12:13:00 HKT");
+  current.now(noon + 778_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   assert.equal(current.pushes.length, 2);
   current.now(noon + 780_000);
@@ -542,7 +543,7 @@ test("Mini alerts use both reminder windows and deduplicate while keeping saved 
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   }
   assert.deepEqual(current.pushes.map((push) => push.payload.title), ["波伊塔塔（火動物）", "波伊塔塔（火動物）"]);
-  for (const push of current.pushes) assert.equal(push.payload.body, "預計重生 12:09:50 HKT");
+  assert.deepEqual(current.pushes.map(push => push.payload.body), ["重生前 10 分鐘提醒\n預計重生 12:09:50 HKT", "重生前 1 分鐘提醒\n預計重生 12:09:50 HKT"]);
   const after = (await current.service.state(ownerIdentity)).bosses;
   assert.deepEqual(after.map(({ status, ...saved }) => saved), before.map(({ status, ...saved }) => saved));
   assert.equal(after.find((boss: { id: string }) => boss.id === "morocc").status, "due");
@@ -561,7 +562,7 @@ test("Mini-only notifications exclude an earlier MVP and preserve all saved time
   const before = current.sqlite.prepare("SELECT * FROM timer_accounts WHERE user_id=?").get(ownerIdentity);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 2);
   assert.deepEqual(current.pushes.map((push) => push.payload.title), ["納戶特基格（念惡魔）", "波伊塔塔（火動物）"]);
-  assert.deepEqual(current.pushes.map(push => push.payload.body), ["預計重生 12:04:00 HKT", "預計重生 12:05:00 HKT"]);
+  assert.deepEqual(current.pushes.map(push => push.payload.body), ["重生前 10 分鐘提醒\n預計重生 12:04:00 HKT", "重生前 10 分鐘提醒\n預計重生 12:05:00 HKT"]);
   assert.deepEqual(current.sqlite.prepare("SELECT * FROM timer_accounts WHERE user_id=?").get(ownerIdentity), before);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   current.sqlite.close();
@@ -638,7 +639,7 @@ test("one-minute reminders include only the current boss and spawn time without 
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
   assert.equal(current.pushes.length, 1);
   assert.equal(current.pushes[0].payload.title, "夢羅克（暗惡魔）");
-  assert.equal(current.pushes[0].payload.body, "預計重生 12:01:00 HKT");
+  assert.equal(current.pushes[0].payload.body, "重生前 1 分鐘提醒\n預計重生 12:01:00 HKT");
   current.now(noon + 1_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   assert.equal(current.pushes.length, 1);
@@ -668,7 +669,7 @@ test("dispatcher sends and persists the latest saved boss name from the final ac
   assert.equal(revised, true);
   assert.equal(current.pushes.length, 1);
   assert.equal(current.pushes[0].payload.title, "夢羅（暗惡魔）");
-  assert.equal(current.pushes[0].payload.body, "預計重生 12:04:50 HKT");
+  assert.equal(current.pushes[0].payload.body, "重生前 10 分鐘提醒\n預計重生 12:04:50 HKT");
   const alert = current.sqlite.prepare("SELECT title, message FROM timer_alerts WHERE user_id=?").get(ownerIdentity);
   assert.equal(alert?.title, current.pushes[0].payload.title);
   assert.equal(alert?.message, current.pushes[0].payload.body);

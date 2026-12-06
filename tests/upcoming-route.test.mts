@@ -214,11 +214,11 @@ test("the isolated all-boss preview includes all twenty-six animated identities 
 });
 
 test("notification and form copy consistently describe ten and one-minute reminders", () => {
-  assert.match(pageSource, /預計重生前 10 分鐘和 1 分鐘/);
+  assert.match(pageSource, /預計重生前約 10 分鐘和 1 分鐘/);
   assert.match(pageSource, /time: "10", caption: "分鐘前"/);
   assert.match(pageSource, /time: "01", caption: "分鐘前", label: "最後準備"/);
   assert.match(pageSource, /不補發已錯過的 10 分鐘或 1 分鐘通知/);
-  assert.match(pageSource, /提醒會在預計重生前 10 分鐘和 1 分鐘送出/);
+  assert.match(pageSource, /提醒會在預計重生前約 10 分鐘和 1 分鐘送出/);
   assert.match(source("../src/approved-art.css"), /\.app-shell \.reminder-milestones \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   assert.doesNotMatch(pageSource, /time: "(05|00)"|出現提醒/);
 });
