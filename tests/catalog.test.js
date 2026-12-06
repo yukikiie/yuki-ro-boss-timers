@@ -267,7 +267,7 @@ test("respawn ordering is immutable and retains duplicate records without dedupl
   assert.equal(ordered[1], duplicate);
 });
 
-test("display pins favorites globally then brings active nonfavorite Minis before later or untimed MVPs", () => {
+test("display sorts timed bosses globally before untimed favorites and other untimed bosses", () => {
   const bosses = [
     { id: "mini-first", kind: "Mini", status: "counting", dueAt: 100 },
     { id: "mvp-unknown", kind: "MVP", status: "unknown", dueAt: null, favorite: true },
@@ -276,7 +276,7 @@ test("display pins favorites globally then brings active nonfavorite Minis befor
     { id: "mvp-first", kind: "MVP", status: "due", dueAt: 600 },
     { id: "mini-unknown", kind: "Mini", status: "unknown", dueAt: null },
   ];
-  assert.deepEqual(sortBossesForDisplay(bosses).map((boss) => boss.id), ["mvp-later", "mvp-unknown", "mini-first", "mini-later", "mvp-first", "mini-unknown"]);
+  assert.deepEqual(sortBossesForDisplay(bosses).map((boss) => boss.id), ["mini-first", "mini-later", "mvp-first", "mvp-later", "mvp-unknown", "mini-unknown"]);
   assert.equal(sortBossesByRespawn(bosses)[0].id, "mini-first");
   assert.equal(bosses[0].id, "mini-first");
 });
@@ -290,17 +290,17 @@ test("display ordering is immutable and retains duplicate references", () => {
     duplicate,
   ]);
   const ordered = sortBossesForDisplay(bosses);
-  assert.deepEqual(ordered.map((boss) => boss.id), ["mvp-favorite", "duplicate", "duplicate", "mvp-normal"]);
+  assert.deepEqual(ordered.map((boss) => boss.id), ["duplicate", "duplicate", "mvp-normal", "mvp-favorite"]);
   assert.notEqual(ordered, bosses);
+  assert.equal(ordered[0], duplicate);
   assert.equal(ordered[1], duplicate);
-  assert.equal(ordered[2], duplicate);
   assert.equal(bosses[0], duplicate);
   assert.equal(bosses[1].id, "mvp-normal");
   assert.equal(bosses[2].id, "mvp-favorite");
   assert.equal(bosses[3], duplicate);
 });
 
-test("equal finite deadlines retain input order inside each global favorite group without kind or rank reshuffling", () => {
+test("equal finite deadlines retain input order regardless of kind, favorite or display rank", () => {
   const bosses = [
     { id: "mini-normal-first", kind: "Mini", status: "counting", dueAt: 600, favorite: false },
     { id: "mvp-normal-first", kind: "MVP", status: "counting", dueAt: 600, favorite: false },
@@ -310,7 +310,7 @@ test("equal finite deadlines retain input order inside each global favorite grou
     { id: "mini-normal-last", kind: "Mini", status: "counting", dueAt: 600, favorite: false },
   ];
   assert.deepEqual(sortBossesForDisplay(bosses).map((boss) => boss.id), [
-    "mini-favorite", "mvp-favorite", "mini-normal-first", "mvp-normal-first", "mvp-normal-last", "mini-normal-last",
+    "mini-normal-first", "mvp-normal-first", "mini-favorite", "mvp-favorite", "mvp-normal-last", "mini-normal-last",
   ]);
   const known = ["dark-elementalist", "custom-5qip79", "chimera", "orc-hero"].map(id => ({ id, kind: bossDetails({ id }).kind, favorite: false, status: "counting", dueAt: 600 }));
   assert.deepEqual(sortBossesForDisplay(known), known);
@@ -329,7 +329,7 @@ test("inactive and invalid nonfavorite timers do not disturb stable custom displ
     { id: "active-mvp", kind: "MVP", status: "counting", dueAt: 8_640_000_000_000_000 },
   ];
   assert.deepEqual(sortBossesForDisplay(bosses).map((boss) => boss.id), [
-    "mini-unknown", "mvp-unknown-favorite", "active-mini", "active-mvp", "mvp-resting", ...invalid.map((boss) => boss.id), "mini-paused",
+    "active-mini", "active-mvp", "mini-unknown", "mvp-unknown-favorite", "mvp-resting", ...invalid.map((boss) => boss.id), "mini-paused",
   ]);
 });
 

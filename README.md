@@ -50,7 +50,7 @@ Send a test notification and verify that it actually appears on the phone, inclu
 
 ## Timer behavior
 
-Each MVP uses three hours after a confirmed kill; each Mini uses two hours. Manual countdowns are independent. Active countdowns appear first, ordered globally by earliest respawn time; untimed and invalid countdowns follow. Equal times and untimed bosses retain MVP-before-Mini ordering, then favorites, then original order. These are user-supplied game rules, not verified game-server observations.
+Each MVP uses three hours after a confirmed kill; each Mini uses two hours. Manual countdowns are independent. Timed bosses appear first, ordered from earliest to latest respawn across MVP and Mini. Equal deadlines retain roster order. Untimed and invalid countdowns follow, with favorites first and the remaining bosses in the chosen order. These are user-supplied game rules, not verified game-server observations.
 
 Every boss card exposes a pink `剛被擊殺` button alongside the separate manual `設定倒數` control. Confirming an actual kill restarts that boss from the server's current time using its configured duration: MVP three hours or Mini two hours. Repeated kills need no time entry. Cancelling the confirmation leaves timers unchanged; countdown expiry never implies a new kill. Both controls remain disabled during the daily rest period.
 

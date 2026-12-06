@@ -90,11 +90,11 @@ test("route order ignores MVP and favorite priority and does not mutate saved ti
   assert.doesNotMatch(pageSource, /<UpcomingBossRoute bosses=\{visibleBosses\}/);
 });
 
-test("globally pinned favorites never change the actual first and next countdown destinations", () => {
+test("the roster and route agree on the two earliest upcoming bosses", () => {
   const bosses = withCountdowns([{ id: "orc-hero", seconds: 1200 }, { id: "naght-sieger", seconds: 60 }, { id: "death-knight", seconds: 300 }]);
   const before = JSON.stringify(bosses);
   const displayed = catalog.sortBossesForDisplay(bosses) as TestBoss[];
-  assert.equal(displayed[0].id, "atroce");
+  assert.deepEqual(displayed.slice(0, 3).map(boss => boss.id), ["naght-sieger", "death-knight", "orc-hero"]);
   assert.ok(displayed.findIndex(boss => boss.id === "naght-sieger") < displayed.findIndex(boss => boss.id === "death-knight"));
   assert.ok(displayed.findIndex(boss => boss.id === "death-knight") < displayed.findIndex(boss => boss.id === "orc-hero"));
   assert.deepEqual(timers.upcomingBosses(displayed, now).map(boss => boss.id), ["naght-sieger", "death-knight", "orc-hero"]);
@@ -203,9 +203,9 @@ test("the isolated all-boss preview includes all twenty-six animated identities 
   assert.equal((markup.match(/<article\b[^>]*class="[^"]*card-counting/g) || []).length, 8);
   assert.match(markup, /data-route-boss="atroce" data-route-position="first"/);
   assert.match(markup, /data-route-boss="lady-tanee" data-route-position="next"/);
-  assert.match(markup, /最愛置頂；有倒數的 Boss 依重生時間排列，其餘依指定順序。/);
-  assert.match(markup, /最愛・倒數・指定順序/);
-  assert.match(markup, /aria-label="依最愛、重生倒數與指定順序排列的 Boss"/);
+  assert.match(markup, /倒數由早到晚排列；未計時的 Boss 放在後面，最愛優先。/);
+  assert.match(markup, /倒數由早到晚/);
+  assert.match(markup, /aria-label="依倒數時間與未計時順序排列的 Boss"/);
   assert.doesNotMatch(markup, /最近重生優先/);
   for (const name of ["逐影", "亡靈巫師", "殭屍龍", "基因", "獸牙怪", "代行", "影龍", "皮皮"]) assert.ok(markup.includes(name), name);
   assert.ok(markup.includes('<h3 title="皮里恩">皮皮</h3>'));
