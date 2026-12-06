@@ -221,7 +221,7 @@ test("display aliases do not rename defaults, saved timers, or notification payl
     const details = catalog.bossDetails({ id, name })!;
     assert.equal(reminder.title, `${name}（${details.element}${details.race}）`);
     assert.match(reminder.message, /^預計重生 \d{2}:\d{2}:\d{2} HKT$/);
-    assert.equal(reminder.threshold, 300);
+    assert.equal(reminder.threshold, 600);
   }
   assert.equal(JSON.stringify(defaults), before);
   assert.equal(JSON.stringify(bosses), observed);

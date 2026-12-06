@@ -56,7 +56,7 @@ Every boss card exposes a pink `剛被擊殺` button alongside the separate manu
 
 At 03:00–05:00 Hong Kong time, countdowns are cleared and alerts are suppressed. At 05:00, yesterday's countdowns are invalidated. Enter fresh observations for the new rotation; the application does not invent spawn times, read the game or control an emulator.
 
-Reminders are sent five minutes and one minute before the expected respawn, with durable per-device deduplication and bounded retry attempts. Late entry never backfills missed reminder stages. A scheduler outage can miss a window; stale notifications are not replayed later as if current.
+Reminders are sent ten minutes and one minute before the expected respawn, with durable per-device deduplication and bounded retry attempts. Late entry never backfills missed reminder stages. A scheduler outage can miss a window; stale notifications are not replayed later as if current.
 
 After the one-time phone notification connection, saving a valid countdown automatically schedules its remaining reminder stages. No assistant request, daily enable step or open computer is required. The production Worker enables both MVP and Mini reminders and runs its minute cron continuously. `MVP_ALERTS_ENABLED` and `MINI_ALERTS_ENABLED` are optional service mute controls; both default enabled and are explicitly `true` in the current deployment. The notification center displays the server's actual policy alongside scheduler health. Phone delivery still requires a valid subscription, network access and OS notification permission.
 

@@ -242,7 +242,11 @@ export function createTimerService(environment: WorkerEnvironment, dependencies:
           .bind(normalized, now, record.user_id, record.revision).run();
         const devices = await storage.prepare("SELECT * FROM push_subscriptions WHERE user_id=? LIMIT 8").bind(record.user_id).all<SubscriptionRow>();
         for (const reminder of reminderCandidates(alertBosses(bosses), now)) {
-          const alertId = await digest(`${record.user_id}:${reminder.cycleKey}:${reminder.threshold}`);
+          const stageAlertId = await digest(`${record.user_id}:${reminder.cycleKey}:${reminder.threshold}`);
+          // Reuse deliveries from the previous five-minute stage for timers already in that window.
+          const previousAlertId = reminder.threshold === 600 && reminder.dueAt - now <= 300_000
+            ? await digest(`${record.user_id}:${reminder.cycleKey}:300`)
+            : null;
           for (const device of devices.results) {
             const claimedAt = clock();
             if (claimedAt >= deadline) break processing;
@@ -251,7 +255,11 @@ export function createTimerService(environment: WorkerEnvironment, dependencies:
               .bind(renewedUntil, leaseUntil).first();
             if (!renewed) break processing;
             leaseUntil = renewedUntil;
-            const deliveryId = await digest(`${alertId}:${device.id}`);
+            const stageDeliveryId = await digest(`${stageAlertId}:${device.id}`);
+            const existing = previousAlertId && await storage.prepare("SELECT id,alert_id FROM push_deliveries WHERE id IN (?,?) ORDER BY (status='accepted') DESC, (id=?) DESC LIMIT 1")
+              .bind(stageDeliveryId, await digest(`${previousAlertId}:${device.id}`), stageDeliveryId).first<{ id: string; alert_id: string }>();
+            const alertId = existing ? existing.alert_id : stageAlertId;
+            const deliveryId = existing ? existing.id : stageDeliveryId;
             const claimed = await storage.prepare("INSERT INTO push_deliveries (id,user_id,alert_id,subscription_id,status,attempts,updated_at) VALUES (?,?,?,?,'sending',1,?) ON CONFLICT(id) DO UPDATE SET status='sending',attempts=attempts+1,updated_at=excluded.updated_at WHERE push_deliveries.attempts<3 AND (push_deliveries.status='failed' OR (push_deliveries.status='sending' AND push_deliveries.updated_at<?)) RETURNING id")
               .bind(deliveryId, record.user_id, alertId, device.id, claimedAt, claimedAt - 60_000).first();
             if (!claimed) continue;

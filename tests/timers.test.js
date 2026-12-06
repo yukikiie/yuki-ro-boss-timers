@@ -198,19 +198,18 @@ test("closed tabs across reset discard yesterday without inventing rotation", ()
   }
 });
 
-test("five-minute and one-minute windows are inclusive and do not overlap", () => {
+test("ten-minute and one-minute windows are inclusive and do not overlap", () => {
   const bosses = countdown(defaultBosses(noon), "atroce", 1_200);
   assert.deepEqual(reminderCandidates(bosses, noon + 599_999), []);
-  assert.deepEqual(reminderCandidates(bosses, noon + 600_000), []);
-  assert.deepEqual(reminderCandidates(bosses, noon + 899_999), []);
-  assert.equal(reminderCandidates(bosses, noon + 900_000)[0].threshold, 300);
-  assert.equal(reminderCandidates(bosses, noon + 1_139_999)[0].threshold, 300);
+  assert.equal(reminderCandidates(bosses, noon + 600_000)[0].threshold, 600);
+  assert.equal(reminderCandidates(bosses, noon + 900_000)[0].threshold, 600);
+  assert.equal(reminderCandidates(bosses, noon + 1_139_999)[0].threshold, 600);
   assert.equal(reminderCandidates(bosses, noon + 1_140_000)[0].threshold, 60);
   assert.equal(reminderCandidates(bosses, noon + 1_199_999)[0].threshold, 60);
 });
 
-test("exact remaining 60/61 and 300/301 seconds select only the eligible reminder", () => {
-  for (const [seconds, threshold] of [[1, 60], [60, 60], [61, 300], [300, 300], [301, null], [600, null], [601, null]]) {
+test("exact remaining 60/61 and 600/601 seconds select only the eligible reminder", () => {
+  for (const [seconds, threshold] of [[1, 60], [60, 60], [61, 600], [300, 600], [600, 600], [601, null]]) {
     const bosses = countdown(defaultBosses(noon), "atroce", seconds);
     const reminders = reminderCandidates(bosses, noon);
     assert.equal(reminders.length, threshold === null ? 0 : 1);
@@ -251,12 +250,13 @@ test("equal future deadlines retain stable input order without MVP or favorite t
   assert.deepEqual(reminders.map(candidate => candidate.message), ["預計重生 12:05:00 HKT", "預計重生 12:05:00 HKT"]);
 });
 
-test("the five-minute reminder shows only the named boss, metadata and exact spawn time", () => {
-  let bosses = countdown(defaultBosses(noon), "naght-sieger", 360);
-  bosses = countdown(bosses, "boitata", 293);
-  const reminders = reminderCandidates(bosses, noon);
+test("the ten-minute reminder shows only the named boss, metadata and exact spawn time", () => {
+  const observedAt = noon - 307_000;
+  let bosses = countdown(defaultBosses(observedAt), "naght-sieger", 661, observedAt);
+  bosses = countdown(bosses, "boitata", 600, observedAt);
+  const reminders = reminderCandidates(bosses, observedAt);
   assert.deepEqual(reminders.map(({ bossId, threshold, title, message }) => ({ bossId, threshold, title, message })), [{
-    bossId: "boitata", threshold: 300, title: "波伊塔塔（火動物）", message: "預計重生 12:04:53 HKT",
+    bossId: "boitata", threshold: 600, title: "波伊塔塔（火動物）", message: "預計重生 12:04:53 HKT",
   }]);
 });
 
@@ -293,7 +293,7 @@ test("overdue bosses never block the future destination and expiration does not 
   const now = noon + 61_000;
   assert.deepEqual(upcomingBosses(bosses, now).map((boss) => boss.id), ["naght-sieger"]);
   const reminders = reminderCandidates(bosses, now);
-  assert.deepEqual(reminders.map((candidate) => [candidate.bossId, candidate.threshold]), [["naght-sieger", 300]]);
+  assert.deepEqual(reminders.map((candidate) => [candidate.bossId, candidate.threshold]), [["naght-sieger", 600]]);
   assert.equal(reminders[0].message, "預計重生 12:06:01 HKT");
   assert.equal(JSON.stringify(bosses), before);
   assert.equal(normalizeBosses(bosses, now).find((boss) => boss.id === "death-knight").dueAt, noon + 1000);
@@ -337,7 +337,7 @@ test("one appropriate reminder per boss, never three catch-up alerts", () => {
   bosses = countdown(bosses, "lady-tanee", 360);
   bosses = countdown(bosses, "boitata", 1_200);
   const candidates = reminderCandidates(bosses, noon + 60_000);
-  assert.deepEqual(candidates.map((candidate) => [candidate.bossId, candidate.threshold]), [["lady-tanee", 300]]);
+  assert.deepEqual(candidates.map((candidate) => [candidate.bossId, candidate.threshold]), [["lady-tanee", 600]]);
 });
 
 test("dedup key stays stable for a timer and changes when corrected", () => {

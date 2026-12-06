@@ -272,17 +272,35 @@ test("public push operations require the specific endpoint capability and never 
   current.sqlite.close();
 });
 
-test("public mode sends only five-minute and one-minute alerts once per device", async () => {
+test("public mode sends only ten-minute and one-minute alerts once per device", async () => {
   const current = fixture({ PUBLIC_TIMERS: "true", OWNER_KEY_SHA256: undefined });
   const withoutCode = { Authorization: null };
   await current.request("/api/push/subscribe", "POST", subscription, withoutCode);
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 590 }, withoutCode);
-  for (const [offset, expected] of [[0, 0], [300_000, 1], [530_000, 1], [590_000, 0]]) {
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 660 }, withoutCode);
+  for (const [offset, expected] of [[0, 0], [60_000, 1], [360_000, 0], [600_000, 1], [660_000, 0]]) {
     current.now(noon + offset);
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, expected);
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   }
   assert.deepEqual(current.pushes.map((push) => push.payload.title), ["夢羅克（暗惡魔）", "夢羅克（暗惡魔）"]);
+  current.sqlite.close();
+});
+
+test("a previously delivered five-minute alert counts as the early reminder for that timer and device", async () => {
+  const current = fixture();
+  await current.request("/api/push/subscribe", "POST", subscription);
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 240 });
+  const boss = (await current.service.state(ownerIdentity)).bosses.find(({ id }: { id: string }) => id === "morocc");
+  const device = current.sqlite.prepare("SELECT id FROM push_subscriptions").get()!;
+  const alertId = await digest(`${ownerIdentity}:${boss.cycle}:${boss.id}:${boss.dueAt}:${boss.observedAt}:300`);
+  const deliveryId = await digest(`${alertId}:${device.id}`);
+  current.sqlite.prepare("INSERT INTO push_deliveries (id,user_id,alert_id,subscription_id,status,attempts,updated_at) VALUES (?,?,?,?,'accepted',1,?)")
+    .run(deliveryId, ownerIdentity, alertId, device.id, noon);
+  assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
+  assert.equal(current.pushes.length, 0);
+  current.now(noon + 180_000);
+  assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
+  assert.equal(current.pushes[0].payload.body, "預計重生 12:04:00 HKT");
   current.sqlite.close();
 });
 
@@ -429,7 +447,7 @@ test("subscribe/status/test/unsubscribe keep endpoint keys private and support f
 test("minute scheduled dispatch works without a browser, deduplicates, and expires its heartbeat after 180 seconds", async () => {
   const current = fixture();
   await current.request("/api/push/subscribe", "POST", subscription);
-  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 590 });
+  await current.request("/api/bosses", "POST", { action: "countdown", bossId: "morocc", seconds: 780 });
   const first = await handleScheduled(current.environment, current.dependencies);
   assert.equal(first.accepted, 0);
   assert.equal(current.pushes.length, 0);
@@ -440,15 +458,14 @@ test("minute scheduled dispatch works without a browser, deduplicates, and expir
   assert.equal((await current.service.state(ownerIdentity)).push.schedulerReady, true);
   current.now(noon + 180_000);
   assert.equal((await current.service.state(ownerIdentity)).push.schedulerReady, false);
-  current.now(noon + 300_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
-  assert.equal(current.pushes[0].payload.body, "預計重生 12:09:50 HKT");
-  current.now(noon + 530_000);
+  assert.equal(current.pushes[0].payload.body, "預計重生 12:13:00 HKT");
+  current.now(noon + 720_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 1);
-  assert.equal(current.pushes[1].payload.body, "預計重生 12:09:50 HKT");
+  assert.equal(current.pushes[1].payload.body, "預計重生 12:13:00 HKT");
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   assert.equal(current.pushes.length, 2);
-  current.now(noon + 590_000);
+  current.now(noon + 780_000);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
   current.sqlite.close();
@@ -519,7 +536,7 @@ test("Mini alerts use both reminder windows and deduplicate while keeping saved 
   await current.request("/api/bosses", "POST", { action: "countdown", bossId: "boitata", seconds: 590 });
   const before = (await current.service.state(ownerIdentity)).bosses;
   const subscriptionsBefore = current.sqlite.prepare("SELECT * FROM push_subscriptions").all();
-  for (const [offset, expected] of [[0, 0], [300_000, 1], [530_000, 1], [590_000, 0]]) {
+  for (const [offset, expected] of [[0, 1], [300_000, 0], [530_000, 1], [590_000, 0]]) {
     current.now(noon + offset);
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, expected);
     assert.equal((await handleScheduled(current.environment, current.dependencies)).accepted, 0);
